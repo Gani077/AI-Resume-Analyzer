@@ -236,3 +236,40 @@ def test_invalid_input_and_oversize_request(app):
     assert b"15,000" in submit(client, make_pdf(), job=" ").data
     assert submit(client, b"x" * (6 * 1024 * 1024)).status_code == 413
     assert client.get("/history?page=1000").status_code == 404
+
+
+def test_neon_connection_precedence(tmp_path, monkeypatch):
+    from app import database_url
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert database_url(tmp_path) is None
+    (tmp_path / ".env").write_text(
+        'DATABASE_URL="postgres://example/db?sslmode=require"\n'
+    )
+    assert database_url(tmp_path) == "postgres://example/db?sslmode=require"
+    (tmp_path / ".env.local").write_text("DATABASE_URL='postgresql://local/db'\n")
+    assert database_url(tmp_path) == "postgresql://local/db"
+    monkeypatch.setenv("DATABASE_URL", "postgresql://deployed/db")
+    assert database_url(tmp_path) == "postgresql://deployed/db"
+
+
+def test_neon_url_preserves_tls_without_connecting(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("SECRET_KEY", "s" * 48)
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql://example/db?sslmode=require&channel_binding=require",
+    )
+    with create_app().app_context():
+        assert db.engine.url.drivername == "postgresql+psycopg"
+        assert db.engine.url.query["sslmode"] == "require"
+        assert db.engine.url.query["channel_binding"] == "require"
+
+
+def test_database_probe_rolls_back(app):
+    from verify_neon import verify_round_trip
+
+    with app.app_context():
+        verify_round_trip(db.engine)
+        assert db.session.scalar(db.select(User)) is None
+        assert db.session.scalar(db.select(Analysis)) is None

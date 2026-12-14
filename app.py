@@ -2,7 +2,9 @@ import logging
 import os
 import secrets
 from datetime import timedelta
+from pathlib import Path
 
+from dotenv import dotenv_values
 from flask import Flask, render_template
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFError, CSRFProtect
@@ -13,10 +15,21 @@ from models import Analysis, User, db
 from routes import web
 
 
+def database_url(root):
+    """Prefer deployment secrets. Only read the database setting from local files."""
+    if "DATABASE_URL" in os.environ:
+        return os.environ["DATABASE_URL"]
+    for filename in (".env.local", ".env"):
+        values = dotenv_values(root / filename, interpolate=False)
+        if "DATABASE_URL" in values:
+            return values["DATABASE_URL"]
+    return None
+
+
 def create_app(config=None):
     app = Flask(__name__)
     production = os.getenv("APP_ENV") == "production" or os.getenv("RENDER") == "true"
-    uri = os.getenv("DATABASE_URL") or "sqlite:///resume.sqlite3"
+    uri = database_url(Path(app.root_path)) or "sqlite:///resume.sqlite3"
     if uri.startswith(("postgres://", "postgresql://")):
         uri = "postgresql+psycopg://" + uri.split("://", 1)[1]
     key = os.getenv("SECRET_KEY")

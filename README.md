@@ -91,6 +91,24 @@ Set these in the shell or hosting dashboard. Never commit secret values.
 | `PORT` | Defaults to 5000 for local Flask. Render supplies the Gunicorn port. |
 | `OPENBLAS_NUM_THREADS` | Set to 1 on small instances to limit numerical library threads. |
 
+### Using the Neon CLI locally
+
+Use a Python 3.12 virtual environment with `python -m pip install -r requirements-dev.txt` and a current Node.js LTS release. Run these commands in the repository root with the virtual environment active. Substitute your existing Neon identifiers and confirm the intended branch before deployment.
+
+```bash
+npm i -g neon@latest
+neon login
+neon init -y --org-id YOUR_ORG_ID --project-id YOUR_PROJECT_ID --branch production --services postgres
+neon deploy
+npm run build
+npm run verify:neon
+npm start
+```
+
+If global installation fails, use `npx neon@latest` instead of `neon`. Complete browser sign-in when prompted. Neon supplies the database. The Flask web server still runs separately. Use the pooled application URL with SSL enabled. Flask reads `DATABASE_URL` from the process environment first, then `.env.local`, then `.env`. Keep these files private. A local deployment does not copy the URL to Render.
+
+`npm run build` compiles the Python modules and runs isolated tests. `npm run verify:neon` requires a Neon host and SSL, creates missing application tables, writes and reads a fictional user and report within one transaction, rolls back the test data, and checks Flask’s health endpoint. Open the app and try the sample workflow above after starting it.
+
 ## Tests
 
 ```bash

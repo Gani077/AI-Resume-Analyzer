@@ -1,0 +1,9 @@
+{
+  "name": "ai-resume-analyzer",
+  "private": true,
+  "scripts": {
+    "build": "python -m compileall -q -l . && python -m pytest -q",
+    "start": "python app.py",
+    "verify:neon": "python verify_neon.py"
+  }
+}

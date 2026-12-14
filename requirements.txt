@@ -10,3 +10,4 @@ scikit-learn==1.10.0
 reportlab==4.5.1
 gunicorn==27.0.1
 limits==5.8.0
+python-dotenv==1.2.2
