@@ -103,13 +103,20 @@ Tests use isolated SQLite databases and generated documents. They exercise authe
 
 ## Deploy on Render
 
-[render.yaml](render.yaml) defines a free web service and a **paid basic-256mb PostgreSQL instance**. Review Render’s current price before approving. Database access is internal. Uploads and generated PDFs require no persistent disk.
+The [Blueprint](render.yaml) creates **one Free web service**. Use [Neon Free](https://neon.com/pricing) for persistent PostgreSQL. Render's own free databases expire after 30 days. No paid database, disk or worker is requested by this Blueprint.
 
-1. Sign in to [Render](https://dashboard.render.com/), select **New → Blueprint**, and connect GitHub. Grant access to **Gani077/AI-Resume-Analyzer**.
-2. Select **main** and the root **render.yaml**. Review the web service, database region and costs. Approve only if the plan works for you.
-3. Render generates the signing key and connects the database. The build installs the pinned direct dependencies. Startup runs `python -m flask --app app init-db`, then Gunicorn with one worker and two threads. The initialization command creates missing tables and preserves existing rows. Use versioned migrations before changing an existing schema.
-4. Wait for the service to become healthy. Visit **/health** on its assigned HTTPS domain and confirm HTTP 200 and `{"status":"healthy"}`. This checks access to both tables.
-5. Register a test user, analyze the sample, download the PDF, restart the service, then confirm the report is still in History after login. Publish the assigned URL above only after these checks pass.
+1. Sign in to [Neon](https://console.neon.tech/). Create a project on the **Free** plan, preferably in Oregon to match the web service. Choose **Connect** and copy the PostgreSQL connection string, including its SSL parameters. Copy only the URL starting with `postgresql://`. Keep the password private.
+2. Close any old Render setup showing a database or a price. In the [Render dashboard](https://dashboard.render.com/) select **New → Blueprint**, connect **Gani077/AI-Resume-Analyzer** on **main**, and use the root `render.yaml`. Name the Blueprint `ai-resume-analyzer`.
+3. Paste the Neon URL into **DATABASE_URL** when prompted. Render generates **SECRET_KEY**. Confirm that the only planned resource is a **Free** web service and the estimated charge is **$0** before applying. Stop if a card or paid plan is required.
+4. Wait for startup, then open **/health** on the assigned HTTPS domain. Expect HTTP 200 and `{"status":"healthy"}`. Register, analyze the sample, download the PDF and confirm history persists after a restart. Add the public link above only after verification.
+
+**Existing Blueprint?** Render prompts for `sync: false` secrets only during initial creation. For an existing service, set `DATABASE_URL` manually in **Environment** before redeploying. Switching databases does not migrate records or cancel an existing paid subscription. Check Billing and back up any existing data first.
+
+**If Blueprint setup requests payment**, cancel it. An alternative is **New → Web Service** with the same repository and **Free** instance. Select Python, use the build and start commands in [render.yaml](render.yaml), copy its fixed environment values, generate a random `SECRET_KEY`, set the private Neon `DATABASE_URL`, and set the health path to `/health`. If Render still requires card verification, stop and contact [Render support](https://render.com/contact). Never publish a database URL in GitHub, screenshots or chat.
+
+[Render Free](https://render.com/docs/free) can sleep after 15 idle minutes. Open the app early before interviews. Both providers enforce usage quotas. Stay on free plans without payment methods to avoid paid overages. The app discards uploads and generates reports on demand, so it needs no persistent disk.
+
+Startup runs `python -m flask --app app init-db`, then Gunicorn with one worker and two threads. Initialization preserves existing rows. Use versioned migrations before changing an existing schema.
 
 Production requires HTTPS and trusts one forwarding proxy for the scheme. It uses Secure, HttpOnly, SameSite=Lax session cookies, CSRF tokens and process-local request limits. The upload parser enforces a 12-page PDF cap, DOCX expansion checks, a 100,000-character limit, a timeout and additional Linux resource limits. The rate limits reset at restart and would need shared storage for multiple workers.
 
