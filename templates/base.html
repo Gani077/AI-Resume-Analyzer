@@ -1,0 +1,81 @@
+{% macro icon(name,size=20) -%}
+  <svg class="icon"
+       width="{{ size }}"
+       height="{{ size }}"
+       aria-hidden="true">
+    <use href="/static/icons.svg#{{ name }}" />
+  </svg>
+{%- endmacro %}
+{% macro token() %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% endmacro %}
+{% macro ring(score) %}
+  <div class="ring">
+    <svg viewBox="0 0 110 110" aria-hidden="true">
+      <circle cx="55" cy="55" r="49" /><circle class="meter" cx="55" cy="55" r="49" pathLength="100" stroke-dasharray="{{ score }} 100" />
+    </svg>
+    <div><strong>{{ score }}</strong><small>/ 100</small></div>
+  </div>
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>{% block title %}Resume checker{% endblock %} · AI Resume Analyzer</title>
+    <link rel="icon" href="/static/logo.svg">
+    <link rel="preload"
+          href="/static/inter.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin>
+    <link rel="stylesheet" href="/static/style.css">
+    <script defer src="/static/app.js"></script>
+  </head>
+  {% set logged = current_user.is_authenticated %}
+  <body class="{% block body %}workspace{% endblock %}">
+    <header class="top">
+      <div class="wrap bar">
+        <a class="brand" href="/">
+        <img alt="" width="37" height="37" src="/static/logo.svg">AI Resume Analyzer</a>
+        <nav id="nav" aria-label="Main">
+          {% if logged %}
+            {% for endpoint,label,symbol in [('dashboard','Dashboard','layout-dashboard'),('analyze','Analyze','scan-text'),('history','History','history'),('profile','Profile','user-round')] %}
+              <a href="{{ url_for('web.'+endpoint) }}"
+                 {% if request.endpoint=='web.'+endpoint %}aria-current="page"{% endif %}>{{ icon(symbol,17) }}{{ label }}</a>
+            {% endfor %}
+          {% else %}
+            <a href="/#how">How it works</a><a href="/#scoring">Scoring</a><a href="/#faq">FAQ</a>
+          {% endif %}
+        </nav>
+        <div class="actions">
+          {% if logged %}
+            <form method="post" action="/logout">
+              {{ token() }}<button class="plain"
+                                   title="Log out"
+                                   aria-label="Log out">{{ icon('log-out', 18) }}<span>Log out</span></button>
+            </form>
+          {% else %}
+            <a class="login-link"
+               href="/login">Log in</a><a class="btn small"
+                                          href="/register">Get started {{ icon('arrow-right', 16) }}</a>
+          {% endif %}
+          <button id="menu"
+                  type="button"
+                  class="plain"
+                  aria-expanded="false"
+                  aria-controls="nav"
+                  aria-label="Toggle menu">{{ icon('menu', 23) }}</button>
+        </div>
+      </div>
+    </header>
+    <main class="{% block container %}wrap page{% endblock %}">
+      {% for category,message in get_flashed_messages(with_categories=true) %}<div class="notice {{ category }}"
+                                                                                   role="alert">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer>
+      <div class="wrap between"><span>AI Resume Analyzer · <a href="https://github.com/Gani077">Ganesh (SVSG)</a></span><a href="https://github.com/Gani077/AI-Resume-Analyzer">GitHub {{ icon('arrow-up-right', 16) }}</a></div>
+    </footer>
+  </body>
+</html>

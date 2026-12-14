@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block container %}wrap narrow page{% endblock %}
+{% block content %}
+  <div class="card formcard">
+    <span class="tile">{{ icon('user-round', 24) }}</span>
+    <h1>Profile settings</h1>
+    <p>{{ current_user.email }}</p>
+    <form method="post">
+      {{ token() }}
+      <label>
+        Full name<input name="name"
+                        required
+                        maxlength="80"
+                        autocomplete="name"
+                        value="{{ current_user.name }}">
+      </label>
+      <h3>Change password</h3>
+      <small>Leave both fields blank to keep your password.</small>
+      <label>
+        Current password<input name="current_password"
+                               type="password"
+                               maxlength="128"
+                               autocomplete="current-password">
+      </label>
+      <label>
+        New password<input name="new_password"
+                           type="password"
+                           minlength="10"
+                           maxlength="128"
+                           autocomplete="new-password"
+                           placeholder="At least 10 characters">
+      </label>
+      <button class="btn full">Save changes {{ icon("check") }}</button>
+    </form>
+  </div>
+{% endblock %}

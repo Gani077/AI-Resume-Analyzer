@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ role }} report{% endblock %}
+{% macro badges(items,kind='') %}
+  <div class="badges">{% for item in items %}<span class="tag {{ kind }}">{{ item }}</span>{% else %}<small>None detected</small>{% endfor %}</div>
+{% endmacro %}
+{% block content %}
+  {% set s = result.skills %}
+  <div class="heading between">
+    <div>
+      <a class="back"
+         href="{{'/' if example else '/history'}}">{{ icon('arrow-left', 16) }} {{'Home' if example else 'History'}}</a>
+      <h1>{{ role }}</h1>
+      <p>{% if example %}Sample report · Fictional resume and job posting{% else %}{{ record.filename }} · {{ record.created.strftime("%d %b %Y") }}{% endif %}</p>
+    </div>
+  {% if example %}<a class="btn"
+                     href="{{'/analyze' if logged else '/register'}}">Analyze my resume {{ icon('arrow-right', 18) }}</a>
+{% else %}<div class="buttons"><a class="btn outline" href="/analyze">{{ icon('plus', 18) }} New analysis</a><a class="btn" href="/results/{{ record.id }}/report">{{ icon('download', 18) }} Download PDF</a></div>{% endif %}
+</div>
+{% if example %}
+  <details class="card example">
+    <summary>{{ icon('file-text', 18) }} View sample inputs {{ icon('plus', 18) }}</summary>
+    <div class="grid two">
+      <div>
+        <h3>Resume</h3>
+        <p>{{ example.RESUME }}</p>
+      </div>
+      <div>
+        <h3>Job description</h3>
+        <p>{{ example.JOB }}</p>
+      </div>
+    </div>
+  </details>
+{% endif %}
+<div class="grid two report">
+  <section class="card overview">
+    <h2>{{ icon("target") }} ATS compatibility</h2>
+    <div class="summary">
+      {{ ring(result.score) }}
+      <div><small>Skills match</small><strong>{{(s.percent|string+'%') if s.percent!=none else 'N/A'}}</strong><small>Keyword coverage</small><strong>{{ result.coverage }}%</strong></div>
+    </div>
+    <p class="hint">{{ icon('info', 17) }} This estimate is based on your text. It cannot guarantee a pass in an employer’s ATS.</p>
+  </section>
+  <section class="card">
+    <h2>{{ icon("chart-no-axes-column") }} Score breakdown</h2>
+    {% for f in result.factors %}<div class="between metric"><span>{{ f.name }}</span><b>{{ f.points }} / {{ f.weight }}</b></div><progress value="{{ f.points }}" max="{{ f.weight }}" aria-label="{{ f.name }}"></progress>{% endfor %}
+    <details>
+      <summary>How is this calculated? {{ icon('plus', 16) }}</summary>
+      <p>Exact skill matches and the share of top job terms found each earn points. Without requested skills, keywords are worth 60. Repeating a term earns no extra credit.</p>
+      <p>TF-IDF cosine similarity between the posting and your work, internships and projects was {{ result.relevance }}%. Core sections and four readability checks make up the rest. Each factor rounds to whole points.</p>
+    </details>
+  </section>
+  <section class="card">
+    <h2>{{ icon("scan-search") }} Skills analysis</h2>
+    <p>{% if s.required %}{{ s.matching|length }} of {{ s.required|length }} requested skills matched. Only exact matches and recognized aliases earn points here.{% else %}No requested skills recognized. Keyword coverage carries 60 points for this posting.{% endif %}</p>
+    <h3>Matching</h3>
+    {{ badges(s.matching,'good') }}
+    <h3>Missing</h3>
+    {{ badges(s.missing,'warn') }}
+    {% if s.preferred %}<h3>Preferred in the posting</h3>{{ badges(s.preferred) }}{% endif %}
+    <h3>Partial matches</h3>
+    {% for key,value in s.partial.items() %}<p><b>{{ key }}</b> · Related evidence only — {{ value }}</p>{% else %}<small>No related skills detected</small>{% endfor %}
+    <details>
+      <summary>Requested job skills {{ icon('plus', 16) }}</summary>
+      {{ badges(s.required) }}
+    </details>
+    <details>
+      <summary>Resume skills by category {{ icon('plus', 16) }}</summary>
+      {% for group,names in s.detected.items() %}<h4>{{ group }}</h4>{{ badges(names) }}{% else %}<small>No recognized skills</small>{% endfor %}
+    </details>
+  </section>
+  <section class="card">
+    <h2>{{ icon("lightbulb") }} Improvement plan</h2>
+    {% for priority,tips in result.tips.items() %}
+      <h3 class="priority">{{ priority }} <span>{{ tips|length }}</span></h3>
+      {% for tip in tips %}<div class="tip">{{ icon('chevron-right', 16) }}<span>{{ tip }}</span></div>
+    {% else %}<small>No {{ priority|lower }} changes flagged.</small>{% endfor %}
+  {% endfor %}
+</section>
+<section class="card">
+  <h2>{{ icon("search") }} Keywords</h2>
+  <p>Top terms ranked from the posting. Counts include recognized aliases.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Keyword</th>
+        <th>Job</th>
+        <th>Resume</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for k in result.keywords %}<tr><td><span class="tag {{'good' if k.count else 'warn'}}">{{ k.term }}</span></td><td>{{ k.job }}</td><td>{{ k.count or 'Missing' }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+<div>
+  <section class="card">
+    <h2>{{ icon("list-checks") }} Resume sections</h2>
+    <p>Core checks cover contact, summary, education, skills and your strongest work, internship or project section.</p>
+    {% for label,state in result.sections.items() %}<div class="between check"><span>{{ label }}</span><span class="tag {{'good' if state=='Complete' else 'warn' if state=='Incomplete' else 'neutral'}}">{{ state }}</span></div>{% endfor %}
+  </section>
+  <section class="card readability">
+    <h2>{{ icon("align-left") }} Readability</h2>
+    <p>Checks use extracted text. Visual layout and fonts are not evaluated.</p>
+    {% for label,ok in result.checks.items() %}<div class="between check"><span>{{ label }}</span><span class="tag {{'good' if ok else 'warn'}}">{{'Pass' if ok else 'Review'}}</span></div>{% endfor %}
+  </section>
+</div>
+</div>
+{% endblock %}

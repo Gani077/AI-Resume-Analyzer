@@ -1,0 +1,31 @@
+{% for row in rows %}
+  <div class="history-row">
+    <a class="item" href="/results/{{ row.id }}"><span class="tile">{{ icon("file-text") }}</span>
+      <div><b>{{ row.role }}</b><small>{{ row.filename }}</small></div>
+    </a>
+    <small>{{ row.created.strftime("%d %b %Y · %H:%M") }} UTC</small>
+    <strong class="tag">{{ row.score }} / 100</strong>
+    <div class="tools">
+      <a class="plain"
+         href="/results/{{ row.id }}"
+         title="View report"
+         aria-label="View {{ row.role }} report">{{ icon("eye") }}</a>
+      <a class="plain"
+         href="/results/{{ row.id }}/report"
+         title="Download PDF"
+         aria-label="Download {{ row.role }} PDF">{{ icon("download") }}</a>
+      <form method="post" action="/results/{{ row.id }}/delete" class="remove">
+        {{ token() }}<button class="plain"
+                             title="Delete analysis"
+                             aria-label="Delete {{ row.role }} analysis">{{ icon("trash-2") }}</button>
+      </form>
+    </div>
+  </div>
+{% else %}
+  <div class="empty">
+    <span class="tile">{{ icon('folder-open', 27) }}</span>
+    <h3>No analyses yet</h3>
+    <p>Upload a resume and a job posting to see your first report here.</p>
+    <a href="/analyze">Start an analysis {{ icon('arrow-right', 17) }}</a>
+  </div>
+{% endfor %}

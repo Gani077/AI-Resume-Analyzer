@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+  <div class="heading between">
+    <div>
+      <h1>Welcome, {{ current_user.name.split()[0] }}</h1>
+      <p>Here’s your resume activity across all roles.</p>
+    </div>
+    <a class="btn" href="/analyze">{{ icon("plus") }} New analysis</a>
+  </div>
+  <div class="grid three stats">
+    {% for symbol,title,value in [('file-text','Resumes analyzed',stats[0]),('chart-no-axes-column','Average ATS score',stats[1]),('target','Best ATS score',stats[2])] %}
+      <section class="card"><span class="tile">{{ icon(symbol,24) }}</span><div><small>{{ title }}</small><strong>{{ value|round|int if value!=none else '—' }}{% if not loop.first and value!=none %}<small> / 100</small>{% endif %}</strong></div></section>
+    {% endfor %}
+  </div>
+  <section class="card">
+    <div class="between">
+      <h2>Recent analyses</h2>
+      <a href="/history">View history {{ icon('arrow-right', 16) }}</a>
+    </div>
+    {% include "list.html" %}
+  </section>
+{% endblock %}

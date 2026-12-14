@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+  <div class="card empty">
+    <span class="tile">{{ icon("circle-alert") }}</span>
+    <h1>{{ code }}</h1>
+    <p>{{ message }}</p>
+    <a class="btn outline"
+       href="{{'/dashboard' if logged else '/'}}">{{ icon("arrow-left") }} Back to {{'dashboard' if logged else 'home'}}</a>
+  </div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+  <div class="heading between">
+    <div>
+      <h1>Analysis history</h1>
+      <p>Revisit, download or delete your saved reports.</p>
+    </div>
+    <a class="btn" href="/analyze">{{ icon("plus") }} New analysis</a>
+  </div>
+  <div class="card">{% include "list.html" %}</div>
+  {% if pages.pages>1 %}
+    <div class="between submit">
+      {% if pages.has_prev %}<a href="?page={{ pages.prev_num }}">Previous</a>{% endif %} Page {{ pages.page }} of {{ pages.pages }}
+      {% if pages.has_next %}<a href="?page={{ pages.next_num }}">Next</a>{% endif %}</div>{% endif %}
+{% endblock %}

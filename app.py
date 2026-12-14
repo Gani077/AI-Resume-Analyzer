@@ -1,98 +1,116 @@
-from flask import Flask, render_template, request, jsonify
+import logging
 import os
-from werkzeug.utils import secure_filename
-import traceback
+import secrets
+from datetime import timedelta
 
-# Import custom modules
-from resume_parser import extract_resume_text
-from skill_extractor import extract_skills, extract_jd_skills
-from analyzer import analyze_resume
+from flask import Flask, render_template
+from flask_login import LoginManager
+from flask_wtf.csrf import CSRFError, CSRFProtect
+from sqlalchemy.exc import SQLAlchemyError
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-app = Flask(__name__)
-
-# Configuration
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
-app.config['UPLOAD_FOLDER'] = 'uploads'
-app.config['ALLOWED_EXTENSIONS'] = {'pdf', 'docx'}
-
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in app.config['ALLOWED_EXTENSIONS']
+from models import Analysis, User, db
+from routes import web
 
 
-@app.route('/')
-def index():
-    return render_template('index.html')
+def create_app(config=None):
+    app = Flask(__name__)
+    production = os.getenv("APP_ENV") == "production" or os.getenv("RENDER") == "true"
+    uri = os.getenv("DATABASE_URL") or "sqlite:///resume.sqlite3"
+    if uri.startswith(("postgres://", "postgresql://")):
+        uri = "postgresql+psycopg://" + uri.split("://", 1)[1]
+    key = os.getenv("SECRET_KEY")
+    if production and (
+        len(key or "") < 32 or not uri.startswith("postgresql+psycopg://")
+    ):
+        raise RuntimeError(
+            "Production requires a strong SECRET_KEY (32+ characters) and PostgreSQL DATABASE_URL."
+        )
+    app.config.update(
+        SECRET_KEY=key or secrets.token_hex(32),
+        SQLALCHEMY_DATABASE_URI=uri,
+        SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True, "hide_parameters": True},
+        MAX_CONTENT_LENGTH=6 * 1024 * 1024,
+        MAX_FORM_PARTS=12,
+        MAX_FORM_MEMORY_SIZE=128 * 1024,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SECURE=production,
+        SESSION_COOKIE_SAMESITE="Lax",
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+    )
+    if config:
+        app.config.update(config)
+    if production:
+        # Gunicorn is behind the Render HTTPS proxy. Keep host and IP unmodified.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1)
+    app.logger.setLevel(logging.INFO)
+    db.init_app(app)
+    login = LoginManager(app)
+    login.login_view = "web.login"
+    login.login_message = "Log in to continue."
+    login.login_message_category = "notice"
 
+    @login.user_loader
+    def load_user(session_key):
+        return db.session.scalar(db.select(User).filter_by(session_key=session_key))
 
-@app.route('/analyze', methods=['POST'])
-def analyze_resume_route():
-    try:
-        # File check
-        if 'resume' not in request.files:
-            return jsonify({'success': False, 'error': 'No resume file uploaded'}), 400
+    CSRFProtect(app)
+    app.register_blueprint(web)
 
-        file = request.files['resume']
+    @app.cli.command("init-db")
+    def init_db():
+        """Create missing tables for a fresh install, leaving existing rows intact."""
+        db.create_all()
 
-        if file.filename == '':
-            return jsonify({'success': False, 'error': 'No file selected'}), 400
+    if not production:
+        with app.app_context():
+            db.create_all()
 
-        if not allowed_file(file.filename):
-            return jsonify({'success': False, 'error': 'Invalid file type. Upload PDF or DOCX'}), 400
+    @app.after_request
+    def headers(response):
+        response.headers.update(
+            {
+                "X-Content-Type-Options": "nosniff",
+                "X-Frame-Options": "DENY",
+                "Referrer-Policy": "same-origin",
+                "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+            }
+        )
+        if not response.cache_control.public:
+            response.headers["Cache-Control"] = "private, no-store"
+        if production:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
+        return response
 
-        # Job description
-        job_description = request.form.get('job_description', '').strip()
-        if not job_description:
-            return jsonify({'success': False, 'error': 'Job description is required'}), 400
-
-        # Extract resume text
+    @app.get("/health")
+    def health():
         try:
-            resume_text = extract_resume_text(file)
-            if not resume_text:
-                return jsonify({'success': False, 'error': 'Could not extract text from resume'}), 400
-        except Exception as e:
-            return jsonify({'success': False, 'error': str(e)}), 400
+            db.session.execute(db.select(User.id).limit(1))
+            db.session.execute(db.select(Analysis.id).limit(1))
+        except SQLAlchemyError:
+            app.logger.error("Database readiness check failed")
+            return {"status": "unavailable"}, 503
+        return {"status": "healthy"}
 
-        # Use new dynamic analysis function
-        try:
-            analysis = analyze_resume(resume_text, job_description)
-        except Exception as e:
-            return jsonify({'success': False, 'error': str(e)}), 400
+    @app.errorhandler(CSRFError)
+    @app.errorhandler(404)
+    @app.errorhandler(413)
+    @app.errorhandler(429)
+    @app.errorhandler(500)
+    def error_page(error):
+        messages = {
+            400: "This form has expired. Reload the page and try again.",
+            404: "We couldn't find that page.",
+            413: "Choose a resume no larger than 5 MB.",
+            429: "Too many attempts. Wait a minute and try again.",
+            500: "Something went wrong. Please try again.",
+        }
+        return render_template(
+            "error.html", message=messages[error.code], code=error.code
+        ), error.code
 
-        # FINAL RESPONSE
-        return jsonify({
-            'success': True,
-            'match_score': analysis['match_score'],
-            'detected_skills': analysis['detected_skills'],
-            'missing_keywords': analysis['missing_keywords'],
-            'recommendations': analysis['recommendations']
-        })
-
-    except Exception as e:
-        app.logger.error(f"ERROR: {str(e)}\n{traceback.format_exc()}")
-        return jsonify({'success': False, 'error': 'Internal server error'}), 500
-
-
-@app.route('/health')
-def health_check():
-    return jsonify({'status': 'healthy'})
+    return app
 
 
-@app.errorhandler(413)
-def too_large(e):
-    return jsonify({'success': False, 'error': 'File too large'}), 413
-
-
-@app.errorhandler(404)
-def not_found(e):
-    return jsonify({'success': False, 'error': 'Endpoint not found'}), 404
-
-
-@app.errorhandler(500)
-def internal_error(e):
-    return jsonify({'success': False, 'error': 'Internal server error'}), 500
-
-
-if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+if __name__ == "__main__":
+    create_app().run(port=int(os.getenv("PORT", "5000")))

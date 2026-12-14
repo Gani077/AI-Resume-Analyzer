@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{'Register' if registering else 'Log in'}}{% endblock %}
+{% block container %}wrap narrow page{% endblock %}
+{% block content %}
+  <div class="card formcard">
+    <span class="tile">{{ icon('user-round' if registering else 'lock-keyhole',24) }}</span>
+    <h1>{{'Create your account' if registering else 'Welcome back'}}</h1>
+    <p>{{'Analyze resumes and save your reports for free.' if registering else 'Log in to continue to your dashboard.'}}</p>
+    <form method="post">
+      {{ token() }}
+      {% if registering %}
+        <label>
+          Full name<input name="name"
+                          required
+                          autocomplete="name"
+                          maxlength="80"
+                          placeholder="Your name"
+                          value="{{ request.form.get('name', '') }}">
+        </label>
+      {% endif %}
+      <label>
+        Email address<input name="email"
+                            type="email"
+                            required
+                            maxlength="254"
+                            autocomplete="email"
+                            placeholder="you@example.com"
+                            value="{{ request.form.get('email', '') }}">
+      </label>
+      <label>Password<input name="password"
+                            type="password"
+                            maxlength="128"
+                            {% if registering %}minlength="10" autocomplete="new-password" placeholder="At least 10 characters"{% else %}autocomplete="current-password" placeholder="Enter your password"{% endif %}
+                            required></label>
+      <button class="btn full">{{'Create account' if registering else 'Log in'}} {{ icon('arrow-right', 18) }}</button>
+    </form>
+    <p class="center">{% if registering %}Already have an account? <a href="/login">Log in</a>{% else %}New here? <a href="/register">Create an account</a>{% endif %}</p>
+  </div>
+{% endblock %}

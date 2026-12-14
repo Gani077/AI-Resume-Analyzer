@@ -1,196 +1,167 @@
-import spacy
+"""Local vocabulary built from the original project's skill lists."""
+
 import re
-from typing import List
 
-# Load the spaCy model
-try:
-    nlp = spacy.load("en_core_web_sm")
-except OSError:
-    print("Downloading spaCy model 'en_core_web_sm'...")
-    from spacy.cli import download
-    download("en_core_web_sm")
-    nlp = spacy.load("en_core_web_sm")
-
-# Comprehensive list of technical skills and technologies
-TECHNICAL_SKILLS = {
-    'programming_languages': [
-        'Python', 'Java', 'JavaScript', 'C++', 'C#', 'Ruby', 'Go', 'Rust',
-        'PHP', 'Swift', 'Kotlin', 'Scala', 'Perl', 'R', 'MATLAB', 'TypeScript'
-    ],
-    'web_technologies': [
-        'HTML', 'CSS', 'React', 'Angular', 'Vue.js', 'Node.js', 'Express.js',
-        'Django', 'Flask', 'Spring Boot', 'ASP.NET', 'Laravel', 'Rails',
-        'jQuery', 'Bootstrap', 'Tailwind CSS', 'SASS', 'LESS'
-    ],
-    'databases': [
-        'SQL', 'MySQL', 'PostgreSQL', 'MongoDB', 'Redis', 'Oracle', 'SQLite',
-        'Cassandra', 'Elasticsearch', 'DynamoDB', 'Firebase', 'Supabase'
-    ],
-    'cloud_platforms': [
-        'AWS', 'Azure', 'Google Cloud', 'GCP', 'Heroku', 'DigitalOcean',
-        'Vercel', 'Netlify', 'Firebase', 'Alibaba Cloud'
-    ],
-    'machine_learning': [
-        'Machine Learning', 'Deep Learning', 'TensorFlow', 'PyTorch', 'Keras',
-        'Scikit-learn', 'Pandas', 'NumPy', 'Matplotlib', 'Seaborn', 'NLTK',
-        'OpenCV', 'Hugging Face', 'XGBoost', 'LightGBM', 'CatBoost',
-        'Data Science', 'Data Analysis', 'Statistical Analysis', 'Predictive Modeling',
-        'Natural Language Processing', 'Computer Vision', 'Reinforcement Learning',
-        'Time Series Analysis', 'Feature Engineering', 'Model Deployment', 'MLOps'
-    ],
-    'devops_tools': [
-        'Docker', 'Kubernetes', 'Jenkins', 'Git', 'GitHub', 'GitLab',
-        'CI/CD', 'Terraform', 'Ansible', 'Bash', 'Linux', 'Ubuntu',
-        'Nginx', 'Apache', 'Webpack', 'Vite'
-    ],
-    'mobile_development': [
-        'React Native', 'Flutter', 'Swift', 'Kotlin', 'iOS', 'Android',
-        'Xamarin', 'Ionic', 'Cordova'
-    ],
-    'other_technologies': [
-        'REST API', 'GraphQL', 'Microservices', 'Agile', 'Scrum', 'JIRA',
-        'Figma', 'Adobe XD', 'Sketch', 'Tableau', 'Power BI', 'Excel',
-        'Selenium', 'Cypress', 'Jest', 'Mocha', 'Pytest'
-    ]
+ROLES = {
+    "Software Developer": "Develop software with Git, object oriented programming, unit testing and SQL.",
+    "Java Developer": "Build microservices and REST APIs with Java, Spring Boot, Hibernate and MySQL.",
+    "Python Developer": "Build Python services using Flask, Django, PostgreSQL, Git and Docker.",
+    "Data Analyst": "Analyze data with SQL, Excel, Tableau, Power BI, Python and statistics.",
+    "Data Scientist": "Train machine learning models with Python, pandas, NumPy, scikit-learn and statistics.",
+    "Machine Learning Engineer": "Deploy machine learning models with Python, PyTorch, Docker, Kubernetes and MLOps.",
+    "Web Developer": "Create responsive websites using HTML, CSS, JavaScript, React and accessibility standards.",
+    "Full Stack Developer": "Deliver web applications with TypeScript, React, Node.js, Express.js and MongoDB.",
+    "AI/ML Engineer": "Train deep learning and NLP models with Python, TensorFlow, computer vision and PyTorch.",
 }
 
-def extract_skills(text: str) -> List[str]:
-    """
-    Extract technical skills from resume text using spaCy and keyword matching.
-    
-    Args:
-        text (str): Resume text to analyze
-        
-    Returns:
-        List[str]: List of detected technical skills
-    """
-    if not text or not isinstance(text, str):
-        return []
-    
-    # Process text with spaCy
-    doc = nlp(text.lower())
-    
-    detected_skills = set()
-    
-    # Method 1: Direct keyword matching
-    all_skills = []
-    for category, skills in TECHNICAL_SKILLS.items():
-        all_skills.extend(skills)
-    
-    # Convert to lowercase for case-insensitive matching
-    text_lower = text.lower()
-    
-    for skill in all_skills:
-        skill_lower = skill.lower()
-        # Check for exact word boundaries to avoid partial matches
-        pattern = r'\b' + re.escape(skill_lower) + r'\b'
-        if re.search(pattern, text_lower):
-            detected_skills.add(skill)
-    
-    # Method 2: Named Entity Recognition for additional context
-    for ent in doc.ents:
-        # Check if entity matches any known skill
-        ent_text = ent.text.title()
-        for skill in all_skills:
-            if skill.lower() == ent.text.lower():
-                detected_skills.add(skill)
-    
-    # Method 3: Check noun chunks and tokens for potential skills
-    for chunk in doc.noun_chunks:
-        chunk_text = chunk.text.title()
-        for skill in all_skills:
-            if skill.lower() in chunk_text.lower():
-                detected_skills.add(skill)
-    
-    # Method 4: Check individual tokens
-    for token in doc:
-        token_text = token.text.title()
-        for skill in all_skills:
-            if skill.lower() == token.text.lower():
-                detected_skills.add(skill)
-    
-    # Convert to sorted list
-    return sorted(list(detected_skills))
+GROUPS = {
+    "Programming languages": "Python|Java|JavaScript|C++|C#|C|Ruby|Go|Rust|PHP|Swift|Kotlin|Scala|Perl|R|MATLAB|TypeScript|Bash|Dart",
+    "Frameworks & libraries": "React|React Native|Angular|Vue.js|Express.js|Django|Flask|FastAPI|Spring Boot|Spring|Hibernate|ASP.NET|.NET|Laravel|Rails|jQuery|Bootstrap|Tailwind CSS|Flutter|Xamarin|Ionic|Next.js|TensorFlow|PyTorch|Keras|scikit-learn|Pandas|NumPy|Matplotlib|Seaborn|NLTK|OpenCV|Hugging Face|XGBoost|LightGBM|CatBoost|Jest|Mocha|Pytest|Spark|LangChain",
+    "Databases": "SQL|MySQL|PostgreSQL|MongoDB|Redis|Oracle|SQLite|Cassandra|Elasticsearch|DynamoDB|Firebase|Supabase|NoSQL|SQL Server|Snowflake|BigQuery",
+    "Tools & technologies": "HTML|CSS|Node.js|Sass|AWS|Azure|Google Cloud|Heroku|DigitalOcean|Vercel|Netlify|Alibaba Cloud|Docker|Kubernetes|Jenkins|Git|GitHub|GitLab|CI/CD|Terraform|Ansible|Linux|Ubuntu|Nginx|Apache|Webpack|Vite|iOS|Android|REST API|GraphQL|Jira|Figma|Adobe XD|Tableau|Power BI|Excel|Selenium|Cypress|Kafka|Airflow|Postman|PowerPoint",
+    "Soft skills": "Communication|Problem solving|Collaboration|Teamwork|Leadership|Adaptability|Time management|Critical thinking|Attention to detail|Mentoring|Presentation skills",
+    "Domain skills": "Object oriented programming|Data structures|Algorithms|Unit testing|Microservices|Agile|Scrum|DevOps|Machine learning|Deep learning|Data science|Data analysis|Data visualization|Statistics|Predictive modeling|Natural language processing|Computer vision|Reinforcement learning|Time series analysis|Feature engineering|Model deployment|MLOps|ETL|Data engineering|Business intelligence|Cybersecurity|Accounting|Financial modeling|UX design|SEO|Project management|Generative AI|LLM|RAG|A/B testing",
+}
+CATEGORIES = {
+    name: group for group, names in GROUPS.items() for name in names.split("|")
+}
+ALIASES = {
+    "js": "JavaScript",
+    "ts": "TypeScript",
+    "nodejs": "Node.js",
+    "node js": "Node.js",
+    "react.js": "React",
+    "reactjs": "React",
+    "vue": "Vue.js",
+    "vuejs": "Vue.js",
+    "expressjs": "Express.js",
+    "nextjs": "Next.js",
+    "html5": "HTML",
+    "css3": "CSS",
+    "tailwind": "Tailwind CSS",
+    "postgres": "PostgreSQL",
+    "mongo": "MongoDB",
+    "sklearn": "scikit-learn",
+    "scikit learn": "scikit-learn",
+    "gcp": "Google Cloud",
+    "amazon web services": "AWS",
+    "k8s": "Kubernetes",
+    "golang": "Go",
+    "restful apis": "REST API",
+    "restful api": "REST API",
+    "rest apis": "REST API",
+    "unit tests": "Unit testing",
+    "oop": "Object oriented programming",
+    "object-oriented programming": "Object oriented programming",
+    "problem-solving": "Problem solving",
+    "ml": "Machine learning",
+    "nlp": "Natural language processing",
+    "powerbi": "Power BI",
+    "statistical analysis": "Statistics",
+    "llms": "LLM",
+    "large language models": "LLM",
+    "communication skills": "Communication",
+    "data analytics": "Data analysis",
+    "data visualisation": "Data visualization",
+}
+# Related skills are evidence to review, never counted as an exact match.
+RELATED = {
+    "SQL": ["MySQL", "SQLite", "PostgreSQL", "SQL Server"],
+    "PostgreSQL": ["SQL", "MySQL"],
+    "MySQL": ["SQL", "PostgreSQL"],
+    "Spring Boot": ["Spring"],
+    "Spring": ["Spring Boot"],
+    "React": ["React Native"],
+    "React Native": ["React"],
+    "JavaScript": ["TypeScript"],
+    "TypeScript": ["JavaScript"],
+    "Machine learning": ["Deep learning", "scikit-learn"],
+    "Deep learning": ["TensorFlow", "PyTorch"],
+    "Git": ["GitHub", "GitLab"],
+    "Data visualization": ["Tableau", "Power BI", "Matplotlib"],
+    "Teamwork": ["Collaboration"],
+    "Collaboration": ["Teamwork"],
+}
+LOOKUP = {**{s.lower(): s for s in CATEGORIES}, **ALIASES}
+# Prefer the longest phrase. Short ambiguous language names require capitalization.
+OPTIONS = [
+    re.escape(s)
+    for s in sorted(LOOKUP, key=len, reverse=True)
+    if s not in {"go", "r", "c"}
+]
+PATTERN = re.compile(r"(?<![\w+#])(?:(?i:" + "|".join(OPTIONS) + r")|Go|R|C)(?![\w+#])")
 
-def get_skills_by_category(text: str) -> dict:
-    """
-    Extract skills grouped by category.
-    
-    Args:
-        text (str): Resume text to analyze
-        
-    Returns:
-        dict: Dictionary with categories as keys and skill lists as values
-    """
-    detected_skills = extract_skills(text)
-    categorized_skills = {}
-    
-    for category, skills in TECHNICAL_SKILLS.items():
-        category_skills = [skill for skill in detected_skills if skill in skills]
-        if category_skills:
-            categorized_skills[category] = category_skills
-    
-    return categorized_skills
 
-def get_skill_count(text: str) -> int:
-    """
-    Get the total count of detected skills.
-    
-    Args:
-        text (str): Resume text to analyze
-        
-    Returns:
-        int: Number of detected skills
-    """
-    return len(extract_skills(text))
+def normalize(text):
+    return re.sub(r"\s+", " ", text).strip()
 
-def extract_jd_skills(job_description):
-    """
-    Extract skills from job description using the same comprehensive skills database.
-    
-    Args:
-        job_description (str): Job description text
-        
-    Returns:
-        list: List of found skills
-    """
-    if not job_description or not isinstance(job_description, str):
-        return []
-    
-    # Use the same comprehensive skills database as extract_skills
-    all_skills = []
-    for category, skills in TECHNICAL_SKILLS.items():
-        all_skills.extend(skills)
-    
-    found = []
-    jd_lower = job_description.lower()
-    
-    for skill in all_skills:
-        skill_lower = skill.lower()
-        # Check for exact word boundaries to avoid partial matches
-        pattern = r'\b' + re.escape(skill_lower) + r'\b'
-        if re.search(pattern, jd_lower):
-            found.append(skill)
-    
-    return sorted(found)
 
-# Example usage and testing
-if __name__ == "__main__":
-    # Sample resume text for testing
-    sample_text = """
-    I am a software developer with experience in Python, Java, and JavaScript.
-    I have worked with Machine Learning frameworks like TensorFlow and PyTorch.
-    My web development skills include React, HTML, CSS, and Node.js.
-    I am proficient in SQL databases like MySQL and PostgreSQL.
-    I have experience with cloud platforms like AWS and Docker for DevOps.
-    """
-    
-    skills = extract_skills(sample_text)
-    print("Detected Skills:", skills)
-    
-    categorized = get_skills_by_category(sample_text)
-    print("\nSkills by Category:")
-    for category, skill_list in categorized.items():
-        print(f"{category}: {skill_list}")
-    
-    print(f"\nTotal skills detected: {get_skill_count(sample_text)}")
+def extract_skills(text):
+    return {LOOKUP[m[0].lower()] for m in PATTERN.finditer(normalize(text))}
+
+
+OPTIONAL = re.compile(r"\b(preferred|optional|nice[- ]to[- ]have|bonus|a plus)\b", re.I)
+MANDATORY = re.compile(r"\b(required|requirements|must[- ]have|essential)\b", re.I)
+
+
+def job_skills(job):
+    """Recognize explicit optional headings and short clauses, defaulting to requested."""
+    requested, extras = set(), set()
+    optional_block = False
+    for line in job.splitlines():
+        heading = line.lower().strip().rstrip(":")
+        if heading in {
+            "preferred",
+            "preferred skills",
+            "preferred qualifications",
+            "nice to have",
+            "optional",
+            "bonus",
+        }:
+            optional_block = True
+            continue
+        if heading in {
+            "requirements",
+            "required",
+            "required skills",
+            "responsibilities",
+            "qualifications",
+            "minimum qualifications",
+            "must have",
+        }:
+            optional_block = False
+            continue
+        for clause in re.split(
+            r"[;!]|\.(?=\s|$)|(?<=required),|(?<=preferred),|,(?=\s*(?:preferred|optional|nice to have|bonus|required)\b)",
+            line,
+            flags=re.I,
+        ):
+            optional = OPTIONAL.search(clause) or (
+                optional_block and not MANDATORY.search(clause)
+            )
+            (extras if optional else requested).update(extract_skills(clause))
+    return requested, extras - requested
+
+
+def compare_skills(resume, job):
+    found = extract_skills(resume)
+    required, preferred = job_skills(job)
+    partial = {}
+    for skill in sorted(required - found):
+        evidence = sorted(found.intersection(RELATED.get(skill, [])))
+        if evidence:
+            partial[skill] = ", ".join(evidence)
+    detected = {
+        group: sorted(s for s in found if CATEGORIES[s] == group) for group in GROUPS
+    }
+    return dict(
+        detected={k: v for k, v in detected.items() if v},
+        required=sorted(required),
+        preferred=sorted(preferred),
+        matching=sorted(required & found),
+        partial=partial,
+        missing=sorted(required - found - partial.keys()),
+        percent=round(100 * len(required & found) / len(required))
+        if required
+        else None,
+    )

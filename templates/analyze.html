@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}New analysis{% endblock %}
+{% block content %}
+  <div class="heading">
+    <h1>Analyze your resume</h1>
+    <p>Check your fit for a specific job and get a personalized report.</p>
+  </div>
+  {% if error %}<div class="notice error" role="alert">{{ error }} Select a file to try again.</div>{% endif %}
+  <form method="post" enctype="multipart/form-data" id="upload">
+    {{ token() }}
+    <div class="grid two">
+      <section class="card">
+        <h2><span class="number">1</span> Your resume</h2>
+        <label id="drop">
+          <input type="file"
+                 name="resume"
+                 id="resume"
+                 accept=".pdf,.docx"
+                 aria-label="Choose a PDF or DOCX resume"
+                 required>
+          <span class="tile">{{ icon('cloud-upload', 31) }}</span>
+          <strong id="filename">Drag and drop your resume</strong>
+          <small>PDF or DOCX · Up to 5 MB</small>
+          <span class="btn outline small" id="browse">Browse files</span>
+        </label>
+        <small id="file-error" role="alert"></small>
+        <p class="privacy">{{ icon('shield-check', 19) }} We discard your file after analysis. Your history saves the report, which may include a short excerpt.</p>
+      </section>
+      <section class="card">
+        <h2><span class="number">2</span> Target job</h2>
+        <label>
+          Job title<input name="role"
+                          maxlength="100"
+                          list="roles"
+                          placeholder="Select or type a job title"
+                          required
+                          value="{{ request.form.get('role', '') }}">
+        </label>
+        <datalist id="roles">
+          {% for role in roles %}<option value="{{ role }}"></option>{% endfor %}
+        </datalist>
+        <label>
+          Job description<textarea required
+                                   name="job_description"
+                                   rows="8"
+                                   minlength="10"
+                                   maxlength="15000"
+                                   placeholder="Paste the full job description, including responsibilities and required skills…">{{request.form.get('job_description','')}}</textarea>
+        </label>
+        <small>Use the English posting. The job title labels your report.</small>
+      </section>
+    </div>
+    <div class="between submit">
+      <a href="/sample">View sample report {{ icon('arrow-up-right', 16) }}</a><button class="btn" id="submit">{{ icon('sparkles', 18) }} Analyze resume</button>
+    </div>
+  </form>
+{% endblock %}
