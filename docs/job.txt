@@ -1,0 +1,3 @@
+Build REST APIs with Python, Flask and PostgreSQL.
+Use Docker and Git to deploy services. Write unit tests and monitor performance.
+We value communication and teamwork.
